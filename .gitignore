@@ -1,0 +1,8 @@
+.pio/
+.history/
+.vscode/
+__pycache__/
+*.bak
+*.kicad_prl
+~$*
+.env

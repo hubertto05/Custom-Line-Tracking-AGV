@@ -1,0 +1,255 @@
+﻿1. Đấu đúng cảm biến trước khi cấp nguồn
+
+KIET17 giữ nhiệm vụ sự kiện từ AGV_PD_Y_030_20261201.zip, đồng bộ mô hình motor và hệ số điều khiển theo kit.pdf. Xe hai motor sau độc lập, bánh trước tự lựa; đường kính 65 mm, vệt bánh 180 mm, trục sau tới hàng mắt 245 mm, 5 mắt ngang pitch 17 mm.
+
+Giắc J1 của cảm biến không cùng thứ tự chân với J2 line trên bo KiệtPCB. Cáp nối thẳng chân 1-1 không đúng. Tắt nguồn khi đấu; dùng số chân trên PCB và thông mạch từng dây. Không chỉ dựa vào màu dây hoặc hình nhìn từ mặt sau giắc.
+
+Cảm biến J1 | Tín hiệu | Bo Kiệt J2
+
+1 | 3V3_CTRL | 6: +3.3_ISO
+
+2 | GND_CTRL | 7: GND1
+
+3 | LINE_1 | 5: LINE1
+
+4 | LINE_2 | 4: LINE2
+
+5 | LINE_3 | 3: LINE3
+
+6 | LINE_4 | 2: LINE4
+
+7 | LINE_5 | 1: LINE5
+
+Dãy cảm biến được cấp 3,3 V phía MCU. Mỗi đầu ra collector có kéo lên 4,7 kΩ và tụ 100 nF xuống GND; LED IR qua điện trở 220 Ω. Theo mạch này, nền trắng thường kéo ADC xuống, vạch đen làm ADC tăng. Firmware chuẩn hóa trắng=0, đen=1.
+
+Tọa độ 5 mắt tính từ mắt giữa là -34, -17, 0, +17, +34 mm. Tổng khoảng cách hai mắt ngoài là 68 mm; LUT 9 điểm dùng bước 8,5 mm. Chiều âm/dương theo hướng xe được kiểm tra bằng LINE và line_order sau calib.
+
+Nguồn đối chiếu: reference/SENSOR.kicad_pcb, SENSOR.kicad_sch và test.pdf; giắc bo chính theo Kiet_Project_PCB.pdf trang 3. Đây là kiểm tra kết nối phục vụ firmware, chưa phải phép đo dây và điện áp trên bo thực tế.
+
+2. Nạp bản KIET17 một lần
+
+Nếu đang dùng KIET17 params_v=9: gửi STOP rồi SAVE trước khi nạp bản cập nhật. Đóng Monitor bằng Q, ngắt nguồn motor và giữ nguồn logic/ST-Link. Bản này giữ K171/v9/228 byte nên calib và hệ số đã SAVE không phải làm lại. Chỉ lần chuyển từ R22/Kiệt KF/EKF mới phải calib toàn bộ. Giải nén gói mới và mở firmware/agv_fw_kiet_pd_pi_17mm.
+
+Ngắt nguồn động cơ; giữ nguồn logic USB-C và nối ST-Link vào J8: 2 SWCLK, 3 SWDIO, 4 RESET, 5 GND1. J8-1 là nguồn 3,3_ISO; khi bo đã được USB-C cấp nguồn, tránh cấp chồng một đầu ra nguồn 3,3 V khác. Driver có thể thả trôi khi MCU reset.
+
+powershell -ExecutionPolicy Bypass -File .\build_firmware.ps1
+
+Build thành công thì nạp bằng script có sẵn ảnh build và kiểm tra hash:
+
+powershell -ExecutionPolicy Bypass -File .\nap_firmware.ps1
+
+Script sao lưu trang tham số trước/sau và kiểm tra không đổi; linker chừa 1 KB cuối. K171/version 9 được giữ nguyên trong bản cập nhật này. Dữ liệu R22 hoặc Kiệt KF/EKF khác định dạng bị từ chối; không khôi phục trang của bo/bản khác.
+
+Đóng các Serial Monitor khác. Mở cửa sổ calib trong PowerShell tại đúng thư mục firmware:
+
+powershell -ExecutionPolicy Bypass -File .\kiet.ps1 -Mode Monitor -Port COM7
+
+Đổi COM7 thành cổng CH340 thực tế. Trong cửa sổ mới, mỗi dòng dưới đây là lệnh UART, gõ rồi Enter. Monitor mở với STOP, không tự chạy xe. Gõ Q rồi Enter để lưu log và quay về PowerShell.
+
+TELEM 0
+STATUS
+DIAG
+GET
+GAINS
+
+DIAG phải nhận diện KIET17 và hiển thị hình học 65/180/245/17 mm. STATUS có tcs=1. Bản này cal_color=1 nghĩa là đủ bốn mẫu màu, khác cách in 4/4 của Kiệt cũ. OLED nếu có sẽ hiển thị KIET17 PD / PI; START để reset/chạy, MODE để STOP.
+
+3. Calib pin, encoder và chiều motor
+
+Kê hai bánh sau, bật nguồn motor. Nếu bỏ qua calib pin thì gửi STOP rồi VBAT và chuyển thẳng sang encoder. Chỉ khi có đồng hồ và muốn số volt đúng mới dùng VBAT_CAL; ví dụ đồng hồ đo thật 12,10 V:
+
+STOP
+VBAT
+VBAT_CAL 12.10
+VBAT
+
+Thay 12.10 bằng số đo thật. Calib pin là tùy chọn; calibrated=0 vẫn được thử motor và START khi nhận được nguồn motor. Khi chưa calib, số volt và ngưỡng cảnh báo/cắt chưa được xác nhận theo điện áp thật. Không đặt giả gain/calibrated. PWM vẫn là duty thực.
+
+STOP
+TELEM 1 FULL
+ENC_TEST
+
+Đọc dòng DATA SERVICE: ghi cntL/cntR trước và sau khi quay mỗi bánh đúng 1 hoặc nhiều vòng theo chiều tiến. CPR = |sau-trước|/số vòng. Hiệu sau dấu phải dương. Nếu âm, STOP, GET enc_sign_l/r rồi đảo riêng dấu sai giữa +1 và -1, đo lại. Count đã x4, không nhân thêm. STATUS không in count; dùng DATA trong Monitor.
+
+STOP
+SET cpr_l 1574
+SET cpr_r 1532
+
+1574/1532 là hiệu count trong log mới nhất nếu mỗi bánh quay đúng một vòng. Vì khác lượt 1488/1494 trước đó, nên đo 5 vòng rồi chia 5 trước khi SAVE; thay hai số ví dụ bằng kết quả đã xác nhận. KIT_GAINS và bản nạp này không thay CPR.
+
+TELEM 20 FULL
+MOTOR_TEST L 15 500
+
+Chờ dừng rồi thử MOTOR_TEST R 15 500. Chỉ bánh đúng bên được quay theo chiều tiến và encoder cùng bên phải tăng. Nếu ngược, STOP, GET motor_sign_l/r rồi đảo riêng dấu sai. Nếu L/R bị tráo, kiểm tra cáp và BOARD_MOTOR1_IS_LEFT trong bsp_board.h trước khi thử PI; không dùng dấu để chữa sai bên.
+
+Sau khi chiều đúng, gửi từng bài SPEED_TEST L 45 1500, R 45 1500, B 88 1500, chờ dừng giữa các bài. Giữ TELEM 20 FULL để Monitor ghi CSV đầy đủ. SPEED 100 Hz được lưu raw khi cần khảo sát nhanh, không có line trong profile đó.
+
+4. Calib line và bốn mẫu màu
+
+Giữ đúng độ cao lắp, dùng nền/vạch thật, không nâng cảm biến để calib rồi hạ xuống khi chạy. Trong Monitor:
+
+STOP
+TELEM 0
+CAL_SWEEP
+
+Trong 5 giây dịch ngang chậm qua vạch để cả 5 mắt đều thấy trắng và đen. Chờ #CAL,LINE_SWEEP,DONE. Bản này dùng đúng cực tính collector của mạch Kiệt nên không phải đoán trắng/đen theo thời gian bạn giữ mẫu. FAILED nghĩa là có mắt chưa đạt chênh ít nhất 300 count.
+
+LINE
+
+Vạch giữa gần e_pd_mm=0 và found=1. Nhìn từ sau xe: vạch bên phải cho sai số dương, bên trái âm. Nếu ngược, STOP rồi đảo line_order giữa 1/-1 và kiểm tra lại. Đặt dãy trên vạch ngang nhận hàng, giữ đứng yên:
+
+CAL_BAR
+
+Chờ DONE khoảng 0,5 s. Vạch tải cần làm tối ít nhất 3 mắt; không cần che cả 5 mắt vì hàng mắt dài 68 mm. Nếu FAILED, đặt lại đúng vạch rồi đo lại. CAL_BAR cập nhật line_wide_sum; nó không tạo cửa sổ khoảng cách.
+
+Calib màu: mỗi lần đổi mẫu chờ ổn định khoảng 1 s. Che kín đầu TCS rồi gửi COLOR_DARK; đợi DONE và bỏ che. Để khay trống gửi COLOR_EMPTY; đợi DONE. Đặt hàng đỏ gửi COLOR_RED; đợi DONE. Đặt hàng xanh gửi COLOR_BLUE; đợi DONE. Không dán cả bốn lệnh cùng lúc.
+
+COLOR
+
+Thử COLOR nhiều lần: khay trống present=0 color=0, đỏ present=1 color=1, xanh present=1 color=2. color=3 là có vật nhưng chưa phân loại được. Khay trống báo có hàng thì lấy lại EMPTY đúng ánh sáng, không tăng radius tùy tiện. Thay tcs_gain/tcs_integ sẽ làm mất hiệu lực bốn mẫu; cần lấy lại đủ bộ.
+
+STOP
+STATUS
+SAVE
+
+Cần cal_line=1, cal_color=1, tcs=1 và #OK SAVE. Sau bật lại, STATUS cần source=flash, params_v=9, calib còn đúng. RESET chỉ đặt lại lượt; không xóa calib. DEFAULTS xóa calib trong RAM nên không dùng khi cập nhật giữ thông số.
+
+5. Thử hành trình và chỉnh tham số bằng tay
+
+Không cần SURVEY hay nhập load_min/end_red như bản Kiệt KF/EKF. Trạm, nhánh và cuối hành trình dùng sự kiện cảm biến giống firmware bạn gửi. Thử lượt đầu ở tốc độ thấp để kiểm tra dây, màu và hướng rẽ:
+
+STOP
+SET v_ref 0.10
+RESET
+START
+
+Đặt xe đúng đầu line trước START, khay trống. Xe bám tới vạch ngang, phanh và chờ hàng. Đặt hàng đỏ/xanh tại trạm, rút tay; sau khi ổn định và chốt màu xe đi tiếp. Đỏ mặc định chọn trái, xanh chọn phải, có SET red_left để đảo nếu sa bàn yêu cầu.
+
+Sau khi đã bắt nhánh và về một vạch đơn, trạng thái TO_END xác nhận hết line/nền trắng rồi vào DONE. Xe phanh ngay khi mất line ở cuối, chờ lượt mới; không tự lặp. Mất line giữa các đoạn khác dẫn tới lỗi/dừng, không được coi là xong lượt. Kết thúc này tính tại hàng cảm biến cách trục sau 245 mm; khi hàng mắt vừa qua mép line thì trục bánh sau còn phía sau nó khoảng 245 mm. Đây không phải điều kiện đưa trục sau tới mép.
+
+Lượt thấp tốc đúng thì STOP, đặt lại đầu đường, thử 0,20 rồi 0,30 m/s. Mỗi lần đổi tham số phải đứng yên. Tốc độ bạn yêu cầu vẫn dùng lệnh v_ref của firmware cũ:
+
+STOP
+SET v_ref 0.30
+GAINS
+SAVE
+
+PI giữ bộ kit.pdf: trái 0,75978/20,6811, phải 0,71569/18,8607. Bộ PD PDF 0,186570/0,036842 là bộ tham chiếu, chưa đạt trên xe. Bộ thử giảm giật: Kp=0,16, Kd=0,009, tau=0,06 s, slew=10 rad/s². Giữ v_ref=0,30 m/s. Đây là bộ thử từ log, chưa chứng minh tối ưu toàn sa bàn.
+
+Bộ PD thử và quy trình SAVE để chạy bằng công tắc ở mục 9. Nhập khi xe dừng và kiểm tra GAINS trước khi rút USB.
+
+Luôn chỉnh tay được: SET v_ref, pi_kp_l, pi_ki_l, pi_kp_r, pi_ki_r, pd_kp, pd_kd rồi SAVE khi dừng. KIT_GAINS là bộ số có sẵn, không tự chỉnh hệ số theo tốc độ và không chạy xe. Vref 0,30 m/s tương ứng khoảng 88,15 rpm khi đi thẳng với bánh 65 mm.
+
+Tự chạy: STOP → SET autostart 1 → SAVE. Đặt xe ở đầu line, khay trống; tắt nguồn motor ít nhất 1 giây rồi bật. Đợi khoảng 1 giây, xe chạy dù USB vẫn cắm. Chạy xong giữ DONE; cần vòng OFF/ON mới để chạy lại. STOP hủy đếm. Tắt chế độ bằng STOP → SET autostart 0 → SAVE. Bật nguồn toàn bộ cũng tự chạy khi đủ calib/line/TCS/nguồn.
+
+6. Ghi CSV đỏ/xanh và đọc số liệu
+
+Để ghi log bằng START tay: trong Monitor gửi STOP, SET autostart 0, SAVE; đóng bằng Q rồi Enter. Trong PowerShell tại firmware/agv_fw_kiet_pd_pi_17mm, chạy lượt đỏ:
+
+powershell -ExecutionPolicy Bypass -File .\kiet.ps1 -Mode Run -Port COM7 -OutDir .\logs\do
+
+Chương trình xác nhận STOP, RESET, STATUS, LINE và FULL mới. Khi thấy READY: đặt xe ở đầu đường, khay trống, gõ START rồi Enter. Nó không tự chạy ngay khi mở. Đến trạm mới đặt hàng đỏ.
+
+Xong lượt, lấy hàng ra, đặt xe lại đầu đường rồi chạy xanh:
+
+powershell -ExecutionPolicy Bypass -File .\kiet.ps1 -Mode Run -Port COM7 -OutDir .\logs\xanh
+
+Chờ READY rồi START + Enter; đặt hàng xanh tại trạm. Tên thư mục chỉ là nơi lưu, không ép màu/nhánh. Gõ STOP hoặc Q rồi Enter để dừng và lưu. Giữ USB-C suốt lượt; dữ liệu chưa truyền không được lưu lịch sử trong STM32 để đọc bù.
+
+Mỗi lượt có agv_full_<timestamp>.csv và .raw.log. CSV giữ đúng 100 cột đầu như mẫu 20261203_141833, thêm vbat_mv, batt, vbat_V và battery_state_name. Có tốc độ đặt/đo, sai số PI, PWM thực, ADC/chuẩn hóa, sai số line, D thô/lọc, omega PD trước/sau giới hạn, trạng thái guide và bộ đếm sai số.
+
+FULL UART ghi 20 Hz; điều khiển và bộ đếm run_e_max/run_e_ge3/unknown chạy 100 Hz. Dùng e_pd_mm cùng guide_valid/target_observed; mẫu HOLD không được xem là phép đo dưới 3 mm. Sai số là ước lượng tại tâm hàng cảm biến giữa, không phải đo độc lập độ lệch của trục sau. L=245 mm được ghi đúng hình học; thuật toán PD thuần không dùng L để tự thiết kế lại hệ số.
+
+Công thức giữ nguyên: omega_PD = -Kp.e - Kd.D_lọc, sau kẹp/slew; vL = v_ref - b.omega/2, vR = v_ref + b.omega/2; rpm = 60.v/(pi.D). PI dùng sai số rpm đặt - rpm encoder thô, cập nhật tích phân mỗi 10 ms với chống bão hòa có điều kiện. PWM là % duty thực sau làm tròn xung cách ly, không phải u=%12V như Kiệt cũ.
+
+Nếu STOP không được xác nhận, dùng công tắc nguồn motor. Nếu không thấy file kiet.ps1, bạn đang đứng sai thư mục hoặc chưa giải nén bộ mới. Không dùng công cụ kiet_csv.py của gói KF/EKF cũ để đọc bộ telemetry này.
+
+7. Giới hạn kiểm tra và cách xử lý lỗi
+
+Đã build và kiểm thử trên máy tính, chưa nạp hay đo trên xe thực. Các kiểm tra xác nhận thuật toán/đơn vị/STOP/CSV, không chứng minh xe đã hết lắc hay bám dưới 3 mm. Cảm biến thưa 17 mm, độ cao và mảng phản xạ ảnh hưởng phép đo; cần log thật và đo độc lập nếu mục tiêu là vài mm.
+
+Calib pin không bắt buộc. Nguồn motor NONE/EMPTY vẫn chặn thử motor/START; mất nguồn khi chạy gây BATTERY và phanh. Khi chưa calib, số volt và ngưỡng pin chưa được kiểm chứng. Một vòng OFF/ON đủ lâu có thể xóa riêng lỗi BATTERY để tự chạy khi autostart=1; lỗi khác cần kiểm tra và RESET tay.
+
+START cần READY/DONE, đủ calib line+màu, TCS hoạt động/có dữ liệu mới, thấy line và nguồn motor ở OK. STOP rồi RESET để về chờ sau khi xử lý nguyên nhân. Thiếu line khi hết đếm autostart sẽ hủy lần chạy; đặt lại xe rồi OFF/ON hoặc START tay.
+
+LINE_LOST: kiểm tra dây giắc, LINE trên trắng/đen, line_order, độ cao, khoảng trống line và guide ở Y. STALL: kiểm tra encoder, ghép motor/encoder đúng bên, dấu và kẹt bánh. OVERRUN: xem dt_us/loop_us, kiểm tra tải giao tiếp. TCS lỗi: kiểm tra J6 và I2C_SCAN; điện áp cảm biến màu theo đúng giắc nguồn.
+
+Nút START trên bo: ở STOP/DONE/ERROR nhấn một lần để RESET; ở READY nhấn để chạy nếu đủ điều kiện. Bất kỳ nút nào trong lúc chạy/chờ hàng/service/calib sẽ STOP; MODE luôn dùng STOP. Nhả nút sau STOP không tự chạy lại. OLED là phần phụ, thiếu màn hình không khóa điều khiển.
+
+Lần đầu chuyển bo/pitch cần calib toàn bộ; cập nhật KIET17 v9 này giữ dữ liệu đã SAVE. Đổi độ cao/ánh sáng line thì quét lại line; đổi TCS/khay/phơi sáng thì lấy lại bốn mẫu màu; đổi encoder/hộp số thì đo CPR. SET PI/PD/v_ref không bắt buộc lấy lại mẫu khi phần cứng giữ nguyên.
+
+Bản vá sửa line_guide.c ở pha LEARN: một vạch đang thấy với ít nhất một mép hợp lệ dùng FULL centroid. Không học bề rộng nếu thiếu hai mép. Khi đã chọn nhánh Y, luật giữ nhánh/giới hạn HOLD và phanh khi mất mục tiêu vẫn áp dụng. Các hàm PI/PD và Flash v9 không đổi.
+
+Bộ gói gồm source, ảnh build .bin/.elf, scripts build/nạp/monitor/CSV, Unity cần cho test, tài liệu và mạch tham chiếu. Bản kiểm thử mô phỏng không tạo dữ liệu chạy xe giả trong thư mục logs.
+
+8. Đối chiếu mô hình và điều khiển kit.pdf
+
+Nguồn: kit.pdf 16 trang, tương ứng trang in 63–78. Trang in 69 ghi đầu vào PWM (%) và đầu ra rpm. Trang 70/72/73 xác định motor 1 là bên phải; motor 2 bên trái. Số motor của thí nghiệm không tự động đổi thứ tự giắc J3/J4 trên PCB.
+
+Thông số | Bánh trái | Bánh phải
+
+Mô hình rpm / % duty | 44,13 / (s + 27,22) | 42,405 / (s + 26,353)
+
+Gain DC, rpm/% | 1,62123 (làm tròn) | 1,60911 (làm tròn)
+
+Kp PI, %/rpm | 0,75978 | 0,71569
+
+Ki PI, %/(rpm.s) | 20,6811 | 18,8607
+
+PI rời rạc tại Ts=0,01 s: e=rpm_đặt−rpm_đo; I_mới=I_cũ+Ki.Ts.e; u=clip(Kp.e+I_mới, ±pwm_limit). Chống tích phân tăng thêm khi bão hòa cùng chiều. Ki nhập nguyên 18,8607/20,6811; không nhân Ts trước vì code đã nhân. Encoder dùng số đếm trực tiếp, PWM là duty thực.
+
+PD trong PDF: omega=186,570.e2+36,842.de2/dt với e2 đo bằng mét, dương về trái. Firmware đo e_mm dương về phải: e2=−e_mm/1000. Vì vậy omega=−0,186570.e_mm−0,036842.D_mmps. D dùng sai phân 10 ms, lọc alpha=Ts/(tau+Ts)=0,2 khi tau=0,04 s; sau đó kẹp và giới hạn tốc độ đổi omega.
+
+Động học giữ b=0,180 m, r=0,0325 m: vL=v−b.omega/2, vR=v+b.omega/2, rpm=60.v_bánh/(2.pi.r). Cảm biến ở d=0,245 m theo số đo bạn đã xác nhận; PDF mô hình vòng ngoài dùng d=0,220 m. D không được đưa trực tiếp vào luật PD thuần; sai số vẫn tại tâm hàng mắt.
+
+Kiểm tra lại đa thức PD trong PDF tại d=0,22 m: 9,10524.s²+52,098.s+55,971=0, nghiệm −4,2883 và −1,4335; không phải −4±j1,937 đã nêu trong tài liệu. Với d=0,245 m, nghiệm lý tưởng là −4,3896 và −1,2717. Bộ số được chuyển đúng đơn vị nhưng không được xem là chứng minh đạt xác lập dưới 1 s hay sai số vài mm ở Y.
+
+9. Áp dụng bộ số mới và vẫn chỉnh tay
+
+Trước nạp: STOP rồi SAVE trên bản KIET17 v9 đang chạy để giữ cả line_order/dấu motor/calib mới chỉnh. Đóng Monitor Q, tắt nguồn motor, giữ logic USB/ST-Link rồi chạy nap_firmware.ps1. DIAG sau nạp cần CURVE_FIX_20261208. Flash K171/v9/228 byte không đổi.
+
+Flash cũ vẫn được ưu tiên. Bộ dưới đây là cấu hình thử giảm giật, không phải gọi KIT_GAINS. Phải SAVE trước khi chạy độc lập bằng công tắc; nếu chỉ thử ngay bằng START và không khởi động lại, có thể giữ RAM để đánh giá trước.
+
+STOP
+RESET
+SET pd_kp 0.16
+SET pd_kd 0.009
+SET pd_d_tau 0.06
+SET pd_omega_slew 10
+SET v_ref 0.30
+SAVE
+GAINS
+
+Nếu muốn tự nhập thay vì bộ có sẵn, các lệnh dưới đây tương đương. Bạn được thay số trong phạm vi cho phép; firmware không ghi đè tự động:
+
+STOP
+SET pi_kp_l 0.75978
+SET pi_ki_l 20.6811
+SET pi_kp_r 0.71569
+SET pi_ki_r 18.8607
+SET pd_kp 0.16
+SET pd_kd 0.009
+SET pd_d_tau 0.06
+SET pd_omega_slew 10
+SET v_ref 0.30
+SAVE
+
+Thử PI khi kê bánh: TELEM 20 FULL, SPEED_TEST L 88 1500; chờ dừng rồi SPEED_TEST R 88 1500. Khi chạy bám line: đặt xe đúng đầu vạch, khay trống, RESET rồi START. Nếu START bị từ chối, bản này in thêm STATUS, LINE, VBAT để xác định khóa cụ thể; thay hệ số không tự giải quyết được lỗi nguồn/cảm biến/trạng thái.
+
+Autostart theo công tắc và ghi CSV vẫn như mục 5–6. Bật/tắt bằng SET autostart 1 hoặc 0, SAVE; vòng OFF ít nhất 1 s rồi ON. Bản kiểm tra trên PC không thay phép thử động cơ và toàn hành trình thực tế.
+
+10. Lỗi dừng giữa sa bàn và kết quả kiểm tra
+
+Nguồn log: calib_20261208_171236_231549.raw.log. Hai lượt đều LINE_LOST. Lượt 0,10 m/s có lúc chỉ mắt giữa còn tín hiệu yếu, tổng chuẩn hóa dưới ngưỡng; firmware phanh do found=0. Đây là mất độ tin cậy quan sát thực sự, bản vá không bỏ điều kiện ấy.
+
+Lượt 0,30 m/s tại t=1990890 ms: state=ERROR, err=LINE_LOST nhưng found=1; guide_phase=LEARN, guide_method=NONE, guide_valid=0. Trước đó là HOLD khi vạch tới biên dãy mắt. Code cũ chỉ cho dùng FULL khi quan sát đủ hai mép. Sau 80 ms mất mục tiêu guide, xe dừng dù vẫn thấy một vạch.
+
+Bản sửa giữ FULL khi chỉ có một cụm vạch và còn ít nhất một mép trong pha LEARN; không dùng ảnh toàn đen không có mép làm mục tiêu hợp lệ. Không nới thời gian mất line, không tự dò tìm, không thay điều kiện hoàn thành cuối đường trắng. Các nhánh Y đã được chốt vẫn khóa lựa chọn theo màu.
+
+Ở lượt 0,30 m/s, 65/290 mẫu đang điều khiển có yêu cầu PD vượt giới hạn omega; 44/290 mẫu có ít nhất một bánh chạm duty 90%. Bộ thử giảm D/làm êm lệnh được đề nghị để kiểm chứng trên xe; chưa có log chạy của bộ này để kết luận đạt mục tiêu vài mm.
+
+Log phiên sau xác nhận đã SET bộ thử nhưng COM bị ngắt trước lượt START được ghi nhận. Bạn cho biết chạy không cắm UART bằng công tắc. Khi STM32 khởi động lại, bộ chưa SAVE mất hiệu lực; GAINS gửi lại vẫn là 0,186570/0,036842, tau=0,04, slew=20. Cần lưu và kiểm tra đúng bộ trước khi đánh giá.
+
+Quy trình chạy độc lập: cắm USB một lần, STOP/RESET, SET các số, SET autostart 1, SAVE; chờ #OK SAVE và GAINS đúng. Rút USB rồi OFF ít nhất 1 s/ON để chạy. Nếu MCU vẫn giữ nguồn thì RAM còn, nhưng SAVE vẫn bảo đảm tham số cho lần bật nguồn tiếp theo. Không gọi KIT_GAINS sau bộ thử vì sẽ trả sáu hệ số về PDF.
+
+Kiểm tra trên PC: các ca tái hiện vạch sát biên thất bại với guide cũ và qua với guide mới; kiểm tra trắng hoàn toàn, đen không có biên và mất nhánh vẫn phanh. Chưa thử bản vá trên xe thật. Ghi FULL CSV cần giữ kết nối UART trong lúc chạy; firmware không lưu cả lịch sử hành trình để lấy CSV sau khi rút dây.

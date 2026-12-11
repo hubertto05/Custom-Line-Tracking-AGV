@@ -1,0 +1,5 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "Sensor") (type "KiCad") (uri "${KIPRJMOD}/Sensor.kicad_sym") (options "") (descr ""))
+	(lib (name "TCRT5000") (type "KiCad") (uri "${KIPRJMOD}/TCRT5000.kicad_sym") (options "") (descr ""))
+)

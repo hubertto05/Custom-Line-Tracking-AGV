@@ -1,0 +1,10 @@
+KIET17 CSV
+PowerShell in firmware folder:
+powershell -ExecutionPolicy Bypass -File .\kiet.ps1 -Mode Run -Port COM7 -OutDir .\logs\do
+Wait for READY; type START + Enter to drive. Place RED cargo at the load station.
+Repeat with logs\xanh and BLUE cargo. Directory name does not force colour.
+STOP or Q + Enter stops and saves. Keep USB-C attached throughout capture.
+First 100 sample columns retained; append vbat_mv,batt,vbat_V,battery_state_name.
+FULL rate 20 Hz; run error counters update at the 100 Hz control rate.
+Calib terminal: kiet.ps1 -Mode Monitor. To record FULL here send TELEM 20 FULL.
+SPEED profile is saved to raw log; the monitor plotting CSV consumes FULL only.

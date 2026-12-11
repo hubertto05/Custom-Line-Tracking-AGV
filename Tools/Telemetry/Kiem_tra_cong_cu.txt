@@ -1,0 +1,91 @@
+﻿test_csv_only_filename_collision_is_also_not_overwritten (test_agv_line_run.LineCsvAndOutputTests.test_csv_only_filename_collision_is_also_not_overwritten) ... ok
+test_csv_rejects_data_before_header_and_counts_only_valid_moving_rows (test_agv_line_run.LineCsvAndOutputTests.test_csv_rejects_data_before_header_and_counts_only_valid_moving_rows) ... ok
+test_exclusive_file_creation_never_overwrites_existing_capture_pair (test_agv_line_run.LineCsvAndOutputTests.test_exclusive_file_creation_never_overwrites_existing_capture_pair) ... ok
+test_repeated_header_does_not_create_duplicate_csv_header_rows (test_agv_line_run.LineCsvAndOutputTests.test_repeated_header_does_not_create_duplicate_csv_header_rows) ... ok
+test_ack_and_header_without_fresh_line_sample_refuse_start (test_agv_line_run.LineRunProtocolTests.test_ack_and_header_without_fresh_line_sample_refuse_start) ... ok
+test_actual_boot_only_log_without_command_ack_never_starts (test_agv_line_run.LineRunProtocolTests.test_actual_boot_only_log_without_command_ack_never_starts) ... ok
+test_bad_frames_with_valid_header_still_need_a_valid_fresh_frame (test_agv_line_run.LineRunProtocolTests.test_bad_frames_with_valid_header_still_need_a_valid_fresh_frame) ... ok
+test_delayed_power_on_retries_stop_before_starting (test_agv_line_run.LineRunProtocolTests.test_delayed_power_on_retries_stop_before_starting) ... ok
+test_failed_line_preflight_never_polls_for_start (test_agv_line_run.LineRunProtocolTests.test_failed_line_preflight_never_polls_for_start) ... ok
+test_failed_status_preflight_refuses_start (test_agv_line_run.LineRunProtocolTests.test_failed_status_preflight_refuses_start) ... ok
+test_fault_event_stops_capture (test_agv_line_run.LineRunProtocolTests.test_fault_event_stops_capture) ... ok
+test_healthy_waiting_for_cargo_keeps_recording_past_stream_timeout (test_agv_line_run.LineRunProtocolTests.test_healthy_waiting_for_cargo_keeps_recording_past_stream_timeout) ... ok
+test_invalid_header_and_invalid_frames_do_not_open_start_gate (test_agv_line_run.LineRunProtocolTests.test_invalid_header_and_invalid_frames_do_not_open_start_gate) ... ok
+test_keyboard_interrupt_attempts_stop_and_flushes_logs (test_agv_line_run.LineRunProtocolTests.test_keyboard_interrupt_attempts_stop_and_flushes_logs) ... ok
+test_latest_lost_line_refuses_typed_start_even_after_setup_was_ready (test_agv_line_run.LineRunProtocolTests.test_latest_lost_line_refuses_typed_start_even_after_setup_was_ready) ... ok
+test_line_stream_gap_stops_instead_of_waiting_forever (test_agv_line_run.LineRunProtocolTests.test_line_stream_gap_stops_instead_of_waiting_forever) ... ok
+test_missing_line_header_refuses_start (test_agv_line_run.LineRunProtocolTests.test_missing_line_header_refuses_start) ... ok
+test_reboot_during_capture_stops_and_never_restarts (test_agv_line_run.LineRunProtocolTests.test_reboot_during_capture_stops_and_never_restarts) ... ok
+test_reboot_during_setup_invalidates_prior_acks (test_agv_line_run.LineRunProtocolTests.test_reboot_during_setup_invalidates_prior_acks) ... ok
+test_serial_disconnect_retains_received_rows_and_never_claims_confirmed_stop (test_agv_line_run.LineRunProtocolTests.test_serial_disconnect_retains_received_rows_and_never_claims_confirmed_stop) ... ok
+test_start_ack_lost_sends_stop_without_start_retry (test_agv_line_run.LineRunProtocolTests.test_start_ack_lost_sends_stop_without_start_retry) ... ok
+test_start_ack_moving_frames_and_done_in_one_chunk_are_counted_correctly (test_agv_line_run.LineRunProtocolTests.test_start_ack_moving_frames_and_done_in_one_chunk_are_counted_correctly) ... ok
+test_success_csv_scaling_and_done_cleanup_with_partial_serial_reads (test_agv_line_run.LineRunProtocolTests.test_success_csv_scaling_and_done_cleanup_with_partial_serial_reads) ... ok
+test_unrequested_motion_before_start_aborts_instead_of_resetting_and_rerunning (test_agv_line_run.LineRunProtocolTests.test_unrequested_motion_before_start_aborts_instead_of_resetting_and_rerunning) ... ok
+test_wrong_ack_does_not_satisfy_telem_gate (test_agv_line_run.LineRunProtocolTests.test_wrong_ack_does_not_satisfy_telem_gate) ... ok
+test_cleanup_accepts_stop_ack_already_received_after_slow_read (test_agv_line_run.SlowReadAcknowledgementTests.test_cleanup_accepts_stop_ack_already_received_after_slow_read) ... ok
+test_command_accepts_ack_parsed_by_final_read (test_agv_line_run.SlowReadAcknowledgementTests.test_command_accepts_ack_parsed_by_final_read) ... ok
+test_pump_does_not_issue_large_blocking_read_when_idle (test_agv_line_run.SlowReadAcknowledgementTests.test_pump_does_not_issue_large_blocking_read_when_idle) ... ok
+test_pump_requests_only_bytes_currently_available (test_agv_line_run.SlowReadAcknowledgementTests.test_pump_requests_only_bytes_currently_available) ... ok
+test_startup_accepts_stop_ack_parsed_by_final_read (test_agv_line_run.SlowReadAcknowledgementTests.test_startup_accepts_stop_ack_parsed_by_final_read) ... ok
+test_every_native_field_is_preserved_without_metadata_rows (test_full_csv.FullCsvTests.test_every_native_field_is_preserved_without_metadata_rows) ... ok
+test_fault_frame_never_counts_as_valid_tracking (test_full_csv.FullCsvTests.test_fault_frame_never_counts_as_valid_tracking) ... ok
+test_full_schema_matches_all_43_delivered_firmware_columns (test_full_csv.FullCsvTests.test_full_schema_matches_all_43_delivered_firmware_columns) ... ok
+test_invalid_full_numeric_fields_are_rejected (test_full_csv.FullCsvTests.test_invalid_full_numeric_fields_are_rejected) ... ok
+test_invalid_geometry_is_rejected (test_full_csv.FullCsvTests.test_invalid_geometry_is_rejected) ... ok
+test_line_profile_cannot_satisfy_full_header_or_data (test_full_csv.FullCsvTests.test_line_profile_cannot_satisfy_full_header_or_data) ... ok
+test_missing_or_reordered_full_columns_are_rejected (test_full_csv.FullCsvTests.test_missing_or_reordered_full_columns_are_rejected) ... ok
+test_named_states_colors_and_normalized_sensor_values (test_full_csv.FullCsvTests.test_named_states_colors_and_normalized_sensor_values) ... ok
+test_reverse_rotation_and_custom_geometry_are_recorded (test_full_csv.FullCsvTests.test_reverse_rotation_and_custom_geometry_are_recorded) ... ok
+test_speed_pwm_distance_and_time_units_are_not_confused (test_full_csv.FullCsvTests.test_speed_pwm_distance_and_time_units_are_not_confused) ... ok
+test_vehicle_speed_is_derived_from_both_encoder_speeds (test_full_csv.FullCsvTests.test_vehicle_speed_is_derived_from_both_encoder_speeds) ... ok
+test_cli_defaults_to_full_before_any_serial_port_is_opened (test_full_csv.FullSessionTests.test_cli_defaults_to_full_before_any_serial_port_is_opened) ... ok
+test_full_fault_field_aborts_without_waiting_for_an_event (test_full_csv.FullSessionTests.test_full_fault_field_aborts_without_waiting_for_an_event) ... ok
+test_full_mode_refuses_to_start_on_only_line_telemetry (test_full_csv.FullSessionTests.test_full_mode_refuses_to_start_on_only_line_telemetry) ... ok
+test_full_run_selects_full_profile_before_start_and_exports_speed (test_full_csv.FullSessionTests.test_full_run_selects_full_profile_before_start_and_exports_speed) ... ok
+test_battery_columns_append_after_original_one_hundred (test_kiet17_csv.Kiet17Csv.test_battery_columns_append_after_original_one_hundred) ... ok
+test_monitor_accepts_full_v9_with_split_rx (test_kiet17_csv.Kiet17Csv.test_monitor_accepts_full_v9_with_split_rx) ... ok
+test_monitor_quit_sends_stop_and_never_starts_automatically (test_kiet17_csv.Kiet17Csv.test_monitor_quit_sends_stop_and_never_starts_automatically) ... ok
+test_corrupted_or_partial_backup_is_rejected (test_kiet17_params_page.ParameterPages.test_corrupted_or_partial_backup_is_rejected) ... ok
+test_only_kiet17_crc_record_is_restorable (test_kiet17_params_page.ParameterPages.test_only_kiet17_crc_record_is_restorable) ... ok
+test_all_250_moving_samples_preserved_at_10ms_with_partial_reads (test_rate_capture.RateCapture.test_all_250_moving_samples_preserved_at_10ms_with_partial_reads) ... ok
+test_bad_rates_rejected (test_rate_capture.RateCapture.test_bad_rates_rejected) ... ok
+test_full_100_rejected_before_serial_is_imported_or_files_created (test_rate_capture.RateCapture.test_full_100_rejected_before_serial_is_imported_or_files_created) ... usage: python.exe -m unittest [-h] [-b BAUD] [--out-dir OUT_DIR]
+                              [--startup-timeout STARTUP_TIMEOUT]
+                              [--profile {FULL,LINE}] [--hz HZ]
+                              [--wheel-diameter-m WHEEL_DIAMETER_M]
+                              [--track-width-m TRACK_WIDTH_M]
+                              port
+python.exe -m unittest: error: FULL is limited to 25 Hz in this tool; use LINE for 100 Hz at 115200 baud
+ok
+test_invalid_library_rate_never_touches_serial (test_rate_capture.RateCapture.test_invalid_library_rate_never_touches_serial) ... ok
+test_supported_bounds (test_rate_capture.RateCapture.test_supported_bounds) ... ok
+test_exact_three_mm_is_not_strictly_under_three (test_v8_csv.GuideCsv.test_exact_three_mm_is_not_strictly_under_three) ... ok
+test_fault_state_never_passes_recorded_threshold (test_v8_csv.GuideCsv.test_fault_state_never_passes_recorded_threshold) ... ok
+test_header_matches_compiled_firmware_source (test_v8_csv.GuideCsv.test_header_matches_compiled_firmware_source) ... ok
+test_historical_unknown_tick_prevents_clean_current_sample_from_passing (test_v8_csv.GuideCsv.test_historical_unknown_tick_prevents_clean_current_sample_from_passing) ... ok
+test_legacy_full_remains_compatible (test_v8_csv.GuideCsv.test_legacy_full_remains_compatible) ... ok
+test_new_schema_preserves_unclipped_error_and_raw_vs_applied_command (test_v8_csv.GuideCsv.test_new_schema_preserves_unclipped_error_and_raw_vs_applied_command) ... ok
+test_schema_change_mid_file_is_rejected (test_v8_csv.GuideCsv.test_schema_change_mid_file_is_rejected) ... ok
+test_unobserved_hold_remains_in_csv_but_cannot_pass_three_mm (test_v8_csv.GuideCsv.test_unobserved_hold_remains_in_csv_but_cannot_pass_three_mm) ... ok
+test_v8_has_one_hundred_distinct_columns (test_v8_csv.GuideCsv.test_v8_has_one_hundred_distinct_columns) ... ok
+test_final_status_captures_unsampled_peak_without_claiming_three_mm_pass (test_v8_session.FinalSummary.test_final_status_captures_unsampled_peak_without_claiming_three_mm_pass) ... ok
+
+----------------------------------------------------------------------
+Ran 65 tests in 0.100s
+
+OK
+
+UART capacity check (observed frames only):
+[
+  {
+    "mean": 78.89137931034483,
+    "max": 95,
+    "max_rate100_utilization_115200_8N1_pct": 82.46527777777779
+  },
+  {
+    "mean": 81.11413043478261,
+    "max": 97,
+    "max_rate100_utilization_115200_8N1_pct": 84.20138888888889
+  }
+]

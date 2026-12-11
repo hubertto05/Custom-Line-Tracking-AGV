@@ -1,0 +1,101 @@
+﻿HƯỚNG DẪN GHI LINE 100 Hz — KIỆT PCB — 08/12/2026
+
+1. KẾT QUẢ LƯỢT 19:06:56
+Đã nhận đúng Kp=0.08, Kd=0.002, D filter=1, tau=0.02 s, slew=10 rad/s²,
+v_ref=0.30 m/s. PI trái=0.759780/20.681101, phải=0.715690/18.860701.
+Xe chạy hết các trạng thái đến DONE, không có sự kiện ERROR trong raw log.
+
+So với lượt 18:42:50 (Kp=0.08, Kd=0.001, tau=0.06 s):
+- MAE TO_FORK: 4.639 -> 5.072 mm (tính trên các mẫu hợp lệ 20 Hz).
+- Đỉnh toàn lượt bộ đếm 100 Hz: 14.58 -> 14.56 mm; gần như không đổi.
+- Tỷ lệ chu kỳ có |e| < 3 mm: 62.63% -> 61.98%.
+- MAE sai số tốc độ PI trái/phải trong TO_FORK: 3.69/3.78 -> 4.74/4.52 rpm.
+Các lượt không hoàn toàn cùng vệt chạy; không coi so sánh này là thử nghiệm lặp
+có kiểm soát. Bộ mới chưa chứng minh tốt hơn. Không chốt đây là bộ tối ưu.
+Sai số e_pd là ước lượng tại hàng mắt cảm biến, với nhánh được chọn tại Y;
+không phải đo vị trí xe bằng camera/hệ đo ngoài. Đầu cảm biến cách trục sau 245 mm.
+
+2. MỤC ĐÍCH CÔNG CỤ
+Firmware hiện tại đã hỗ trợ TELEM 100 LINE. Chỉ thay công cụ PC, KHÔNG NẠP LẠI.
+Ghi mỗi 10 ms thay cho FULL 20 Hz (50 ms) để quan sát ADC, sai số và D.
+LINE có 22 cột firmware + 5 cột quy đổi sẵn. Không có RPM/PWM trong profile này.
+FULL 20 Hz vẫn có đủ 104 cột như trước; không chạy hai chương trình cùng COM.
+Chưa thể tách chính xác nhiễu cảm biến, độ trễ điều khiển và cơ khí chỉ từ
+FULL 20 Hz. Không kết luận PI đã hoàn hảo, và không đổi PI từ lượt này.
+
+3. CHUẨN BỊ
+Giải nén ZIP, mở PowerShell trong thư mục có kiet_log.ps1.
+Cắm UART, giữ USB kết nối suốt lượt. Đóng monitor/công cụ khác dùng cùng COM.
+COM10 là cổng đã nhận ở lần trước; thay bằng cổng hiện tại nếu máy đã đổi số.
+Nếu bị từ chối cổng, kiểm tra monitor khác đang chiếm cổng trước.
+
+Mở monitor:
+powershell -ExecutionPolicy Bypass -File .\kiet_log.ps1 -Mode Monitor -Port COM10
+
+Nhập từng dòng, chờ phản hồi #OK hoặc #P; nếu #ERR thì dừng và đọc lỗi:
+STOP
+TELEM 0
+RESET
+SET autostart 0
+SET v_ref 0.30
+SET pd_kp 0.08
+SET pd_kd 0.001
+SET pd_d_filter 1
+SET pd_d_tau 0.06
+SET pd_omega_slew 10
+SAVE
+GAINS
+STATUS
+
+Giữ PI, chiều motor/encoder, CPR và calib đang dùng. Không nhập KIT_GAINS
+vì lệnh đó phục hồi hệ số báo cáo cũ. Đây là bộ làm mốc đã chạy được, chưa
+khẳng định hết lắc. SAVE giữ thông số sau khi tắt nguồn.
+Nếu STATUS vẫn ERROR, cần xử lý lỗi trước; RESET không chữa lỗi phần cứng.
+Nhập Q rồi Enter để đóng monitor; Q có gửi STOP.
+
+4. GHI MỘT LƯỢT LINE 100 Hz
+Đặt xe đúng vạch bắt đầu, chạy:
+powershell -ExecutionPolicy Bypass -File .\kiet_log.ps1 -Mode Line100 -Port COM10
+
+Chương trình gửi STOP, RESET, kiểm tra calib/line, rồi yêu cầu TELEM 100 LINE.
+Khi thấy READY: ... (requested 100 Hz), mới gõ START rồi Enter.
+Cho xe chạy hết lượt và giữ USB nối. Chương trình nhận DONE, gửi STOP, đóng file.
+Muốn hủy: gõ STOP rồi Enter hoặc Ctrl+C. Không tự START lại.
+Nếu STOP không được xác nhận, dùng công tắc nguồn motor; không coi cảnh báo
+trên PC là bằng chứng xe đã phanh. Nếu đã mất kết nối, file một phần vẫn còn.
+
+CSV và RAW được in đường dẫn ngay khi mở; mặc định nằm trong logs\line100.
+Gửi CẢ bam_line_....csv và bam_line_....raw.log của cùng lượt để phân tích.
+Quan sát thực tế: còn lắc ở cua hay Y, có tới đúng cuối sa bàn không.
+Nhận 100 Hz là yêu cầu, không bảo đảm không rơi mẫu: kiểm tra t_ms phải tăng
+10 ms ở các mẫu liên tiếp trong lượt; khoảng nhảy lớn hơn là mẫu bị thiếu.
+
+5. CỘT LINE
+raw1..raw5: ADC; n1_e3..n5_e3: chuẩn hóa, chia 1000 để được 0..1.
+e_pd_mm/e_raw_mm/e_meas_mm: đã là mm, không chia thêm.
+d_raw_cmmps và d_filt_cmmps: chia 100 để được mm/s.
+omega_mradps: chia 1000 để được rad/s; đây là lệnh sau giới hạn/tốc độ thay đổi.
+found: có line; state: 4=TO_LOAD, 7=TO_FORK, 8=BRANCH, 9=TO_END.
+tracking_valid chỉ đánh dấu START đã nhận + đang chạy + found=1; LINE không
+chứa guide_valid nên cột này không chứng minh nhánh đã được quan sát đầy đủ.
+RAW chứa phản hồi STATUS/GAINS, lỗi và sự kiện để đối chiếu với CSV.
+
+6. CẦN LẠI FULL 104 CỘT
+powershell -ExecutionPolicy Bypass -File .\kiet_log.ps1 -Mode Full -Port COM10
+Cũng chờ READY rồi tự gõ START. File nằm trong logs\full.
+Không dùng FULL 100 Hz ở 115200 baud; công cụ chặn FULL trên 25 Hz.
+
+7. CHẠY LẠI BẰNG CÔNG TẮC SAU KHI GHI XONG
+Mở Monitor, nhập STOP, RESET rồi lần lượt:
+SET autostart 1
+SAVE
+STATUS
+Sau khi nhận #OK SAVE, nhập Q. Lần bật nguồn MCU tiếp theo sẽ dùng autostart.
+Autostart áp dụng lúc khởi động MCU; chỉ bật riêng nguồn motor khi MCU vẫn
+đang chạy không tạo lần khởi động mới. Dùng START trong monitor nếu cần.
+
+8. KIỂM TRA CÔNG CỤ
+Các bài kiểm tra chạy trên UART giả, không mở cổng thật, không nạp MCU,
+không xác nhận phần cứng đã hết lắc. Xem Kiem_tra_cong_cu.txt.
+protocol_reference/telemetry.c là bản tham chiếu định dạng, không phải firmware
+để nạp. Firmware/calib đang có trên xe không bị thay bởi ZIP này.
